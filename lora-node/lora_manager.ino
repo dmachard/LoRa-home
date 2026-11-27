@@ -154,35 +154,42 @@ bool sendDataAndWaitForAck(const uint8_t* frame, uint8_t len, uint32_t current_s
       continue;
     }
 
-    uint8_t rx_buf[64] = {0};
     uint32_t rx_start = millis();
-    int rx_state = radio->receive(rx_buf, sizeof(rx_buf), ack_timeout_ms);
-    uint32_t rx_duration = millis() - rx_start;
+    while (millis() - rx_start < ack_timeout_ms) {
+      uint32_t elapsed = millis() - rx_start;
+      if (elapsed >= ack_timeout_ms) break;
+      uint32_t remaining = ack_timeout_ms - elapsed;
 
-    if (rx_state == RADIOLIB_ERR_NONE) {
+      uint8_t rx_buf[64] = {0};
+      int rx_state = radio->receive(rx_buf, sizeof(rx_buf), remaining);
+
+      if (rx_state == RADIOLIB_ERR_RX_TIMEOUT) {
+        Serial.printf("ACK timeout (attempt %d/%d)\n", attempt, MAX_ATTEMPTS);
+        break;
+      }
+      if (rx_state != RADIOLIB_ERR_NONE) {
+        Serial.printf("ACK RX error (attempt %d/%d, err=%d)\n", attempt, MAX_ATTEMPTS, rx_state);
+        continue;
+      }
+
       int rx_len = radio->getPacketLength();
-      if (rx_len >= (int)(HDR_SIZE + sizeof(AckPayload) + TAG_SIZE)) {
-        uint8_t rx_node_id = rx_buf[0];
-        if (rx_node_id == config.node_id) {
-          uint8_t ack_payload_buf[64] = {0};
-          if (gcm_decrypt(rx_buf, rx_len, ack_payload_buf, sizeof(ack_payload_buf))) {
-            AckPayload* ack = (AckPayload*)ack_payload_buf;
-            if (ack->node_id == config.node_id && ack->seq == current_seq) {
-              Serial.printf("ACK received! seq=%lu status=%d (took %lu ms)\n",
-                            current_seq, ack->status, rx_duration);
-              tx_success++;
-              if (had_retry) {
-                tx_retries++;
-              }
-              return true;
+      if (rx_len >= (int)(HDR_SIZE + sizeof(AckPayload) + TAG_SIZE) && rx_buf[0] == config.node_id) {
+        uint8_t ack_payload_buf[64] = {0};
+        if (gcm_decrypt(rx_buf, rx_len, ack_payload_buf, sizeof(ack_payload_buf))) {
+          AckPayload* ack = (AckPayload*)ack_payload_buf;
+          if (ack->node_id == config.node_id && ack->seq == current_seq) {
+            Serial.printf("ACK received! seq=%lu status=%d (took %lu ms)\n",
+                          current_seq, ack->status, millis() - rx_start);
+            tx_success++;
+            if (had_retry) {
+              tx_retries++;
             }
-          } else {
-            Serial.println("ACK decryption failed (Auth Fail)");
+            return true;
           }
+        } else {
+          Serial.println("ACK decryption failed (Auth Fail)");
         }
       }
-    } else {
-      Serial.printf("ACK timeout (attempt %d/%d, err=%d)\n", attempt, MAX_ATTEMPTS, rx_state);
     }
 
     if (attempt < MAX_ATTEMPTS) {
