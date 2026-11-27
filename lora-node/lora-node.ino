@@ -82,14 +82,16 @@ Adafruit_TSL2561_Unified* tsl = nullptr;
 SensirionI2cScd4x* scd4x = nullptr;
 INA226* ina = nullptr;
 
-bool aht_detected = false;
-bool bmp_detected = false;
-bool tsl_detected = false;
-bool scd_detected = false;
-bool ina_detected = false;
-uint8_t bmp_addr = 0x77;
-uint8_t tsl_addr = 0x39;
-uint8_t ina_addr = 0x40;
+// Detected I2C sensors (cached in RTC memory across deep sleep)
+RTC_DATA_ATTR bool i2c_scanned = false;
+RTC_DATA_ATTR bool aht_detected = false;
+RTC_DATA_ATTR bool bmp_detected = false;
+RTC_DATA_ATTR bool tsl_detected = false;
+RTC_DATA_ATTR bool scd_detected = false;
+RTC_DATA_ATTR bool ina_detected = false;
+RTC_DATA_ATTR uint8_t bmp_addr = 0x77;
+RTC_DATA_ATTR uint8_t tsl_addr = 0x39;
+RTC_DATA_ATTR uint8_t ina_addr = 0x40;
 PhysicalLayer* radio = nullptr;
 
 // Forward Declarations
@@ -97,90 +99,65 @@ void applyConfig();
 void startLoRaMode();
 void loopLoRa();
 
+static bool i2cPing(uint8_t addr) {
+  Wire.beginTransmission(addr);
+  return Wire.endTransmission() == 0;
+}
+
 void setup() {
   if (LORA_CS >= 0) gpio_hold_dis((gpio_num_t)LORA_CS);
   Serial.begin(115200);
-  if (esp_reset_reason() != ESP_RST_DEEPSLEEP) {
+
+  esp_reset_reason_t reason = esp_reset_reason();
+  if (reason != ESP_RST_DEEPSLEEP) {
     delay(8000);  // Keep USB CDC available on cold boot for flashing
   }
 
-  // I2C initialization and sensor scan
   Wire.begin(I2C_SDA, I2C_SCL);
-  delay(100);
 
-  // Full I2C bus scan log for debugging
-  Serial.print("I2C Bus Scan found devices at: ");
-  int found_count = 0;
-  for (uint8_t address = 1; address < 127; address++) {
-    Wire.beginTransmission(address);
-    if (Wire.endTransmission() == 0) {
-      Serial.printf("0x%02X ", address);
-      found_count++;
-    }
-  }
-  if (found_count == 0) Serial.print("None");
-  Serial.println();
+  // Scan I2C bus only on cold boot (skip on deep sleep wakeup)
+  if (!i2c_scanned || reason != ESP_RST_DEEPSLEEP) {
+    delay(100);
+    aht_detected = bmp_detected = tsl_detected = scd_detected = ina_detected = false;
 
-  // I2C scan for AHT20 (0x38)
-  Wire.beginTransmission(0x38);
-  if (Wire.endTransmission() == 0) {
-    aht_detected = true;
-  }
-
-  // I2C scan for BMP280 (0x77 or 0x76)
-  Wire.beginTransmission(0x77);
-  if (Wire.endTransmission() == 0) {
-    bmp_detected = true;
-    bmp_addr = 0x77;
-  } else {
-    Wire.beginTransmission(0x76);
-    if (Wire.endTransmission() == 0) {
-      bmp_detected = true;
-      bmp_addr = 0x76;
-    }
-  }
-
-  // I2C scan for TSL2561 (0x39, 0x29 or 0x49)
-  Wire.beginTransmission(0x39);
-  if (Wire.endTransmission() == 0) {
-    tsl_detected = true;
-    tsl_addr = 0x39;
-  } else {
-    Wire.beginTransmission(0x29);
-    if (Wire.endTransmission() == 0) {
-      tsl_detected = true;
-      tsl_addr = 0x29;
-    } else {
-      Wire.beginTransmission(0x49);
-      if (Wire.endTransmission() == 0) {
-        tsl_detected = true;
-        tsl_addr = 0x49;
+    Serial.print("I2C Bus Scan found devices at: ");
+    int found_count = 0;
+    for (uint8_t addr = 1; addr < 127; addr++) {
+      if (i2cPing(addr)) {
+        Serial.printf("0x%02X ", addr);
+        found_count++;
       }
     }
-  }
+    if (found_count == 0) Serial.print("None");
+    Serial.println();
 
-  // I2C scan for SCD41 (0x62)
-  Wire.beginTransmission(0x62);
-  if (Wire.endTransmission() == 0) {
-    scd_detected = true;
-  }
+    aht_detected = i2cPing(0x38);
 
-  // I2C scan for INA226 (0x40 through 0x4F)
-  for (uint8_t addr = 0x40; addr <= 0x4F; addr++) {
-    if (tsl_detected && addr == tsl_addr) continue;
-    Wire.beginTransmission(addr);
-    if (Wire.endTransmission() == 0) {
-      ina_detected = true;
-      ina_addr = addr;
-      break;
+    if (i2cPing(0x77))      { bmp_detected = true; bmp_addr = 0x77; }
+    else if (i2cPing(0x76)) { bmp_detected = true; bmp_addr = 0x76; }
+
+    if (i2cPing(0x39))      { tsl_detected = true; tsl_addr = 0x39; }
+    else if (i2cPing(0x29)) { tsl_detected = true; tsl_addr = 0x29; }
+    else if (i2cPing(0x49)) { tsl_detected = true; tsl_addr = 0x49; }
+
+    scd_detected = i2cPing(0x62);
+
+    for (uint8_t addr = 0x40; addr <= 0x4F; addr++) {
+      if (tsl_detected && addr == tsl_addr) continue;
+      if (i2cPing(addr)) {
+        ina_detected = true;
+        ina_addr = addr;
+        break;
+      }
     }
+
+    i2c_scanned = true;
   }
 
-  Serial.printf("I2C Scanner: AHT20=%d, BMP280=%d (0x%02X), TSL2561=%d (0x%02X), SCD41=%d, INA226=%d (0x%02X)\n",
+  Serial.printf("I2C Sensors: AHT20=%d, BMP280=%d (0x%02X), TSL2561=%d (0x%02X), SCD41=%d, INA226=%d (0x%02X)\n",
                 aht_detected, bmp_detected, bmp_addr, tsl_detected, tsl_addr, scd_detected, ina_detected, ina_addr);
 
   // Determine cause of last reset
-  esp_reset_reason_t reason = esp_reset_reason();
   Serial.printf("Reset reason: %d\n", reason);
   switch (reason) {
     case ESP_RST_POWERON:   last_reset_reason = RESET_POWERON; break;
