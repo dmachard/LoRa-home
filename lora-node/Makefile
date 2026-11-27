@@ -4,7 +4,7 @@ PORT = /dev/ttyACM0
 ARDUINO_CLI = arduino-cli
 BUILD_DIR = ./build
 
-.PHONY: all compile upload monitor clean help
+.PHONY: all compile upload monitor calibrate clean help
 
 all: compile
 
@@ -19,6 +19,11 @@ upload:
 monitor:
 	@echo "=== Starting Serial Monitor on $(PORT) ==="
 	$(ARDUINO_CLI) monitor -p $(PORT) -c baudrate=115200
+
+calibrate:
+	@echo "=== Compiling & Flashing SCD41 Calibration Sketch to $(PORT) ==="
+	$(ARDUINO_CLI) compile --fqbn $(FQBN) --output-dir $(BUILD_DIR)/calibrate tools/calibrate_scd41/calibrate_scd41.ino
+	$(ARDUINO_CLI) upload -p $(PORT) --fqbn $(FQBN) --input-dir $(BUILD_DIR)/calibrate
 
 clean:
 	@echo "=== Cleaning Generated Files ==="

@@ -2,7 +2,7 @@
 
 This directory contains the firmware for the **Configurable LoRa Client Node** based on an **ESP32-C3** microcontroller and an **SX1262** radio.
 
-All node and radio settings are defined in [`config.h`](config.h). To change them, edit that file, recompile the firmware, and upload it over USB. The node does not use BLE or store configuration in NVM.
+Default node and radio settings are defined in [`config.h`](config.h) and can be overridden in a gitignored `config.local.h` file. To change settings, edit `config.local.h`, recompile the firmware, and upload it over USB. The node does not use BLE or store configuration in NVM.
 
 ---
 
@@ -42,7 +42,7 @@ Connect the SPI and interrupt pins of your SX1262 module to the hardware interfa
 
 ---
 
-### 1.2 I2C Sensors (AHT20, BMP280, TSL2561) Connection
+### 1.2 I2C Sensors (AHT20, BMP280, TSL2561, SCD41, INA226) Connection
 Multiple I2C sensors can be connected in parallel on the same physical lines (VCC, GND, SDA, SCL) since I2C is an addressable bus protocol. The firmware automatically scans the bus and enables whichever sensors are present.
 
 ```
@@ -98,8 +98,12 @@ Run these commands to install the necessary libraries for this node:
 arduino-cli lib install "RadioLib"
 arduino-cli lib install "Crypto"
 arduino-cli lib install "Adafruit AHTX0"
+arduino-cli lib install "Adafruit BMP280 Library"
+arduino-cli lib install "Adafruit TSL2561"
 arduino-cli lib install "Adafruit BusIO"
 arduino-cli lib install "Adafruit Unified Sensor"
+arduino-cli lib install "Sensirion I2C SCD4x"
+arduino-cli lib install "INA226"
 ```
 
 ---
@@ -120,9 +124,14 @@ make upload PORT=/dev/ttyACM0
 # Start the serial monitor (baudrate 115200)
 make monitor PORT=/dev/ttyACM0
 
+# Compile and flash the SCD41 CO2 calibration sketch (420 ppm outdoors)
+make calibrate PORT=/dev/ttyACM0
+
 # Clean build artifacts
 make clean
 ```
+
+> ℹ️ **Reflashing with Deep Sleep enabled**: on cold boot (USB plug-in), the firmware keeps USB CDC open for **8 seconds** before entering Deep Sleep — run `make upload` during this window. If needed, tie **GPIO 9 to GND** at power-on to force Download mode.
 
 ### 3.2 Manual CLI Commands (Reference)
 If executing manually, use the following commands:
@@ -139,7 +148,38 @@ arduino-cli upload -p /dev/ttyACM0 --fqbn esp32:esp32:esp32c3:CDCOnBoot=cdc --in
 
 ## 4. Configure the node
 
-Edit the values in `config.h`, then compile and upload:
+Create `config.local.h` (gitignored, automatically included by `config.h`) to override any setting without modifying tracked files:
+
+```cpp
+#ifndef CONFIG_LOCAL_H
+#define CONFIG_LOCAL_H
+
+#include <stdint.h>
+
+#define NODE_ID 10
+#define NODE_NAME "JARDIN"
+#define NODE_TX_INTERVAL_SECONDS 60
+
+#define NODE_AES_KEY_DEFINED
+static const uint8_t NODE_AES_KEY[16] = {
+  0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08,
+  0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e, 0x0f, 0x10
+};
+
+#define LORA_FREQUENCY_MHZ 869.525f
+#define LORA_BANDWIDTH_KHZ 125.0f
+#define LORA_SPREADING_FACTOR 7
+#define LORA_CODING_RATE 6
+#define LORA_SYNC_WORD 0x12
+#define LORA_TX_POWER_DBM 2
+#define LORA_PREAMBLE_LENGTH 8
+
+#define ENABLE_DEEP_SLEEP true
+
+#endif
+```
+
+Then compile and upload:
 
 ```bash
 make
@@ -147,4 +187,20 @@ make upload PORT=/dev/ttyACM0
 make monitor PORT=/dev/ttyACM0
 ```
 
-The header contains the node ID and name, LoRa frequency and modem settings, transmit interval, and 16-byte AES key. Give each node a unique ID and name, and use the same AES key on the node and gateway. Replace the all-zero example key before deployment. The node name is limited to 7 characters.
+Give each node a unique ID and name (max 7 characters), and use the same 16-byte AES key on the node and gateway.
+
+---
+
+## 5. SCD41 CO2 Calibration (optional, one-time)
+
+If the SCD41 reads too high outdoors (normal outdoor air ≈ 420 ppm):
+
+1. Flash the calibration sketch:
+   ```bash
+   make calibrate PORT=/dev/ttyACM0
+   ```
+2. Place the node **outdoors in fresh air** (or on an open windowsill, away from your breath) for **4 minutes**. It warms up for 3 min 30 s, calibrates to 420 ppm, disables auto-calibration, and saves to the SCD41 internal EEPROM.
+3. Reflash the normal firmware:
+   ```bash
+   make upload PORT=/dev/ttyACM0
+   ```
