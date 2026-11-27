@@ -203,6 +203,7 @@ void loopLoRa() {
   SensorPayload payload;
   memset(&payload, 0, sizeof(payload));
   payload.count = 0;
+  uint8_t error_code = 0;  // 0 = OK, 1 = sensor read error
 
   // 1. Read AHT20
   if (aht_detected && aht != nullptr) {
@@ -222,6 +223,7 @@ void loopLoRa() {
       payload.count++;
     } else {
       Serial.println("AHT20 read failed");
+      error_code = 1;
     }
   }
 
@@ -262,6 +264,7 @@ void loopLoRa() {
       }
     } else {
       Serial.println("TSL2561 read failed");
+      error_code = 1;
     }
   }
 
@@ -295,12 +298,15 @@ void loopLoRa() {
           }
         } else {
           Serial.println("SCD41 read failed");
+          error_code = 1;
         }
       } else {
         Serial.println("SCD41 measurement not ready after 5s wait");
+        error_code = 1;
       }
     } else {
       Serial.printf("SCD41 measureSingleShot failed: 0x%04X\n", scd_err);
+      error_code = 1;
     }
     scd4x->powerDown();
   }
@@ -363,7 +369,7 @@ void loopLoRa() {
   uint8_t actual_count = min((int)payload.count, 16);
   payload.count = actual_count;
   payload.reset_reason = last_reset_reason;
-  payload.error_code = current_error_code;
+  payload.error_code = error_code;
   payload.tx_interval = config.tx_interval;
   memset(payload.name, 0, sizeof(payload.name));
   strncpy(payload.name, config.node_name, sizeof(payload.name) - 1);

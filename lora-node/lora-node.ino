@@ -53,13 +53,6 @@ enum ResetReason {
 };
 ResetReason last_reset_reason = RESET_UNKNOWN;
 
-enum ErrorCode {
-  ERR_NONE = 0,
-  ERR_SENSOR_READ = 1,
-  ERR_TX_FAILED = 2
-};
-ErrorCode current_error_code = ERR_NONE;
-
 struct LogEntry {
   uint32_t timestamp_ms;
   char message[48];
@@ -98,7 +91,6 @@ uint8_t bmp_addr = 0x77;
 uint8_t tsl_addr = 0x39;
 uint8_t ina_addr = 0x40;
 PhysicalLayer* radio = nullptr;
-GCM<AES128> gcm;
 
 // Forward Declarations
 void applyConfig();
@@ -107,7 +99,6 @@ void loopLoRa();
 
 void setup() {
   if (LORA_CS >= 0) gpio_hold_dis((gpio_num_t)LORA_CS);
-  if (LORA_DIO1 >= 0) gpio_hold_dis((gpio_num_t)LORA_DIO1);
   Serial.begin(115200);
   if (esp_reset_reason() != ESP_RST_DEEPSLEEP) {
     delay(8000);  // Keep USB CDC available on cold boot for flashing
