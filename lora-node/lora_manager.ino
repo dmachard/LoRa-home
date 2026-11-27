@@ -4,11 +4,6 @@
 void startLoRaMode() {
   Serial.println("--- STARTING NORMAL LORA MODE ---");
 
-  if (LED_PIN >= 0) {
-    pinMode(LED_PIN, OUTPUT);
-    digitalWrite(LED_PIN, HIGH); // Turn LED off
-  }
-
   esp_task_wdt_config_t wdt_config = {.timeout_ms = WDT_TIMEOUT_S * 1000,
                                       .idle_core_mask = 0,
                                       .trigger_panic = true};
@@ -90,48 +85,22 @@ void startLoRaMode() {
                 config.node_id, config.node_name, config.lora_freq, config.lora_bw, config.lora_sf, config.lora_sync, config.lora_power);
   SPI.begin(SPI_SCK, SPI_MISO, SPI_MOSI, LORA_CS);
 
-  if (config.lora_chip == 2) {
-    Serial.printf("Initializing SX1262 (CS=%d, DIO1=%d, RST=%d, BUSY=%d)...\n", LORA_CS, LORA_DIO1, LORA_RST, LORA_BUSY);
-    Module* mod = new Module(LORA_CS, LORA_DIO1, LORA_RST, LORA_BUSY);
-    SX1262* radio62 = new SX1262(mod);
-    uint32_t tInitStart = millis();
-    int state = radio62->begin(config.lora_freq, config.lora_bw, config.lora_sf,
-                               config.lora_cr, config.lora_sync, config.lora_power,
-                               config.lora_preamble);
-    esp_task_wdt_reset();
-    if (state == RADIOLIB_ERR_NONE) {
-      radio62->setDio2AsRfSwitch(true);
-      radio62->setRegulatorDCDC();
-      Serial.printf("SX1262 initialized successfully in %lu ms!\n", millis() - tInitStart);
-      radio = radio62;
-    } else {
-      Serial.printf("SX1262 initialization failed! Error code: %d\n", state);
-      Serial.println("Entering BLE Config mode due to radio initialization error...");
-      prefs.begin("lora_cfg", false);
-      prefs.putBool("force_config", true);
-      prefs.end();
-      delay(1000);
-      ESP.restart();
-    }
+  Serial.printf("Initializing SX1262 (CS=%d, DIO1=%d, RST=%d, BUSY=%d)...\n", LORA_CS, LORA_DIO1, LORA_RST, LORA_BUSY);
+  Module* mod = new Module(LORA_CS, LORA_DIO1, LORA_RST, LORA_BUSY);
+  SX1262* radio62 = new SX1262(mod);
+  uint32_t tInitStart = millis();
+  int state = radio62->begin(config.lora_freq, config.lora_bw, config.lora_sf,
+                             config.lora_cr, config.lora_sync, config.lora_power,
+                             config.lora_preamble);
+  esp_task_wdt_reset();
+  if (state == RADIOLIB_ERR_NONE) {
+    radio62->setDio2AsRfSwitch(true);
+    radio62->setRegulatorDCDC();
+    Serial.printf("SX1262 initialized successfully in %lu ms!\n", millis() - tInitStart);
+    radio = radio62;
   } else {
-    Serial.printf("Initializing SX1278 (CS=%d, DIO0=%d, RST=%d)...\n", LORA_CS, LORA_DIO0, LORA_RST);
-    Module* mod = new Module(LORA_CS, LORA_DIO0, LORA_RST, -1);
-    SX1278* radio78 = new SX1278(mod);
-    esp_task_wdt_reset();
-    int state = radio78->begin(config.lora_freq, config.lora_bw, config.lora_sf,
-                               config.lora_cr, config.lora_sync, config.lora_power,
-                               config.lora_preamble);
-    esp_task_wdt_reset();
-    if (state == RADIOLIB_ERR_NONE) {
-      Serial.println("SX1278 initialized successfully!");
-      radio = radio78;
-    } else {
-      Serial.printf("SX1278 initialization failed! Error code: %d\n", state);
-      Serial.println("Entering BLE Config mode due to radio initialization error...");
-      prefs.begin("lora_cfg", false);
-      prefs.putBool("force_config", true);
-      prefs.end();
-    }
+    Serial.printf("SX1262 initialization failed! Error code: %d\n", state);
+    Serial.println("Check the SX1262 wiring and the values in config.h.");
   }
 }
 
@@ -158,9 +127,13 @@ bool gcm_decrypt(const uint8_t *frame, uint8_t frame_len, uint8_t *payload, uint
 }
 
 bool sendDataAndWaitForAck(const uint8_t* frame, uint8_t len, uint32_t current_seq) {
+  radio->standby();
+
   uint8_t ack_total_len = HDR_SIZE + sizeof(AckPayload) + TAG_SIZE;
-  uint32_t ack_toa_ms = (uint32_t)(radio->getTimeOnAir(ack_total_len) / 1000);
-  uint32_t ack_timeout_ms = ack_toa_ms + 500;
+  RadioLibTime_t ack_toa_us = radio->getTimeOnAir(ack_total_len);
+  uint32_t ack_toa_ms = (ack_toa_us > 0 && ack_toa_us <= 10000000UL) ? (uint32_t)(ack_toa_us / 1000UL) : 1500UL;
+  uint32_t max_timeout_ms = (WDT_TIMEOUT_S > 5) ? (uint32_t)(WDT_TIMEOUT_S - 5) * 1000UL : 5000UL;
+  uint32_t ack_timeout_ms = min(ack_toa_ms + 500UL, max_timeout_ms);
 
   tx_total++;
   bool had_retry = false;
@@ -183,7 +156,7 @@ bool sendDataAndWaitForAck(const uint8_t* frame, uint8_t len, uint32_t current_s
 
     uint8_t rx_buf[64] = {0};
     uint32_t rx_start = millis();
-    int rx_state = radio->receive(rx_buf, sizeof(rx_buf), (uint16_t)ack_timeout_ms);
+    int rx_state = radio->receive(rx_buf, sizeof(rx_buf), ack_timeout_ms);
     uint32_t rx_duration = millis() - rx_start;
 
     if (rx_state == RADIOLIB_ERR_NONE) {
@@ -458,12 +431,6 @@ void loopLoRa() {
       pinMode(LORA_CS, OUTPUT);
       digitalWrite(LORA_CS, HIGH);
       gpio_hold_en((gpio_num_t)LORA_CS);
-    }
-
-    if (LED_PIN >= 0) {
-      pinMode(LED_PIN, OUTPUT);
-      digitalWrite(LED_PIN, HIGH);
-      gpio_hold_en((gpio_num_t)LED_PIN);
     }
 
     gpio_deep_sleep_hold_en();

@@ -53,17 +53,16 @@ The Gateway acts as the central receiver, decryptor, web host, and telemetry exp
 The client node reads environmental sensors, encrypts the payload, and transmits data periodically over LoRa.
 
 * **Microcontroller (MCU):** ESP32-C3 (e.g. SuperMini or Seeed Studio XIAO ESP32-C3)
-* **Multi-Radio Hardware Support:** Dynamic runtime switching between **SX1262** and **SX1278** transceivers stored in NVM.
+* **Radio:** SX1262 transceiver configured at build time.
 * **Auto-Detected Sensor Compatibility:**
   * **AHT20:** Temperature (°C) & Relative Humidity (%)
   * **BMP280:** Temperature (°C) & Barometric Pressure (hPa)
   * **TSL2561:** Ambient Light Intensity (Lux)
   * **SCD41 / SCD40:** Photoacoustic CO₂ Concentration (ppm), Temperature (°C) & Humidity (%)
   * **INA226:** Bus / Battery Voltage (V) Monitor
-* **Persistent Storage (NVM):** Stores Node ID, node name, transmission interval, LoRa RF configuration (frequency, bandwidth, spreading factor, coding rate, preamble, sync word, chip selection), and AES-128 key.
+* **Configuration:** Node ID, node name, transmission interval, LoRa RF settings, and AES-128 key are defined in `lora-node/config.h` and applied by recompiling and uploading over USB.
 * **Operating Modes:**
-  * **Provisioning Mode (BLE):** Starts BLE server for 60 seconds on boot (or triggered via BOOT button / radio error fallback) to allow wireless provisioning of parameters and wireless OTA firmware updates.
-  * **Normal Telemetry Mode:** Enters low-power execution loop, reads sensors, constructs packed `SensorPayload`, encrypts frame via AES-128-GCM, transmits packet, and waits for next cycle.
+  * **Normal Telemetry Mode:** Reads sensors, constructs packed `SensorPayload`, encrypts the frame via AES-128-GCM, transmits it, and waits for the next cycle.
 
 ---
 
@@ -72,5 +71,5 @@ The client node reads environmental sensors, encrypts the payload, and transmits
 1. **Over-The-Air RF (LoRa):**
    * Binary packed frame structure (Header + Encrypted Payload + AES-GCM Auth Tag).
    * Replay-protected sequence counting and dynamic hardware TRNG session randomization.
-2. **Local Management (BLE DataPipe):**
-   * Binary & JSON wrapper protocol over Web Bluetooth (NimBLE) for secure configuration without internet connectivity.
+2. **Gateway Management (BLE DataPipe):**
+   * Binary & JSON wrapper protocol over Web Bluetooth (NimBLE) for gateway configuration without internet connectivity. Node firmware is configured and updated over USB.

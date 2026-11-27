@@ -3,17 +3,13 @@
 #include <Adafruit_BMP280.h>
 #include <Adafruit_TSL2561_U.h>
 #include <Arduino.h>
-#include <ArduinoJson.h>
 #include <GCM.h>
-#include <NimBLE-DataPipe.h>
-#include <Preferences.h>
 #include <RadioLib.h>
 #include <SPI.h>
 #include <Wire.h>
 #include <esp_task_wdt.h>
 #include <SensirionI2cScd4x.h>
 #include <INA226.h>
-#include <esp_mac.h>
 #include "config.h"
 
 // Node configuration structure
@@ -27,25 +23,11 @@ struct NodeConfig {
   uint8_t lora_sync;
   int8_t lora_power;
   uint16_t lora_preamble;
-  uint8_t lora_chip; // 0 = Auto, 1 = SX1278, 2 = SX1262
   uint8_t aes_key[16];
   uint16_t tx_interval;
 };
 
 NodeConfig config;
-Preferences prefs;
-uint32_t ota_total_size = 0;
-uint32_t ota_received_bytes = 0;
-
-// BLE Config parameters
-#define BLE_SERVICE_UUID "F1E00001-C32A-4B28-86C7-67AB6B5D7A9F"
-#define BLE_CHAR_UUID    "F1E00002-C32A-4B28-86C7-67AB6B5D7A9F"
-NimBLE_DataPipe* bleDataPipe = nullptr;
-
-bool inConfigMode = true;
-uint32_t bleStartMs = 0;
-const uint32_t BLE_TIMEOUT_MS = 60000; // 60 seconds advertising timeout
-bool shouldReboot = false;
 
 // Global random Node ID generated on boot (persisted in RTC memory across deep sleep)
 RTC_DATA_ATTR uint32_t node_random_id = 0;
@@ -119,20 +101,16 @@ PhysicalLayer* radio = nullptr;
 GCM<AES128> gcm;
 
 // Forward Declarations
-bool loadConfig();
-void saveConfig(const JsonDocument &doc);
-void setupBLE(bool isConfigured);
+void applyConfig();
 void startLoRaMode();
-void loopBLE();
 void loopLoRa();
 
 void setup() {
-  if (LED_PIN >= 0) gpio_hold_dis((gpio_num_t)LED_PIN);
   if (LORA_CS >= 0) gpio_hold_dis((gpio_num_t)LORA_CS);
-  if (LORA_DIO1 >= 0 && LORA_DIO1 != LED_PIN) gpio_hold_dis((gpio_num_t)LORA_DIO1);
+  if (LORA_DIO1 >= 0) gpio_hold_dis((gpio_num_t)LORA_DIO1);
   Serial.begin(115200);
   if (esp_reset_reason() != ESP_RST_DEEPSLEEP) {
-    delay(1000);
+    delay(8000);  // Keep USB CDC available on cold boot for flashing
   }
 
   // I2C initialization and sensor scan
@@ -244,73 +222,15 @@ void setup() {
     Serial.println("------------------------------------");
   }
 
-  if (LED_PIN >= 0) {
-    pinMode(LED_PIN, OUTPUT);
-    digitalWrite(LED_PIN, HIGH); // Turn off LED by default
-  }
-
-  pinMode(BUTTON_PIN, INPUT_PULLUP);
-  if (EXT_BUTTON_PIN >= 0) pinMode(EXT_BUTTON_PIN, INPUT_PULLUP);
-
-  // 1. Load NVM config and check status
-  bool isConfigured = loadConfig();
-
-  // Fallback for legacy NVM value 0 (Auto)
-  if (config.lora_chip == 0) {
-    config.lora_chip = LORA_HARDWARE_CHIP; // 2 for SX1262
-  }
-
-  // 2. Check if config mode should be forced (via NVM flag, BOOT button, or external RTC button)
-  prefs.begin("lora_cfg", false);
-  bool forceConfig = prefs.getBool("force_config", false);
-  if (forceConfig) {
-    prefs.putBool("force_config", false); // Consume flag for next reboot
-  }
-  prefs.end();
-
-  // Check if woken up from Deep Sleep via external RTC button (GPIO 5)
-  esp_sleep_wakeup_cause_t wakeup_reason = esp_sleep_get_wakeup_cause();
-  if (wakeup_reason == ESP_SLEEP_WAKEUP_GPIO || wakeup_reason == ESP_SLEEP_WAKEUP_EXT0) {
-    forceConfig = true;
-    Serial.println("External RTC button (GPIO 5) wakeup detected from Deep Sleep! Entering BLE Config Mode...");
-  }
-
-  // 3. Give 1.5s boot window allowing user to press BOOT button to enter BLE mode (cold boot only)
-  if (last_reset_reason != RESET_DEEPSLEEP) {
-    Serial.println("Press button to enter BLE Config Mode...");
-    uint32_t startCheck = millis();
-    while (millis() - startCheck < 1500) {
-      if (digitalRead(BUTTON_PIN) == LOW) {
-        delay(300); // 300ms debounce to avoid false triggers on floating GPIO9
-        if (digitalRead(BUTTON_PIN) == LOW) {
-          forceConfig = true;
-          Serial.println("BOOT button press detected during startup window!");
-          break;
-        }
-      }
-      delay(20);
-    }
-  }
-
-  if (!isConfigured || forceConfig) {
-    inConfigMode = true;
-    if (forceConfig) {
-      Serial.println("--- STARTING BLE CONFIG MODE (Forced via BOOT button / software) ---");
-    } else {
-      Serial.println("--- STARTING BLE CONFIG MODE (Unconfigured) ---");
-    }
-    setupBLE(isConfigured);
-  } else {
-    inConfigMode = false;
-    Serial.println("--- ENTERING NORMAL LORA MODE ---");
-    startLoRaMode();
-  }
+  applyConfig();
+  startLoRaMode();
 }
 
 void loop() {
-  if (inConfigMode) {
-    loopBLE();
-  } else {
+  if (radio != nullptr) {
     loopLoRa();
+  } else {
+    esp_task_wdt_reset();
+    delay(1000);
   }
 }

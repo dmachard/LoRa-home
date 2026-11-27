@@ -33,25 +33,25 @@ The Gateway uses an **ESP32-C6** microcontroller board paired with a LoRa module
 
 ## 2. Node Hardware Setup (ESP32-C3)
 
-The Telemetry Client Node uses an **ESP32-C3** board (e.g. SuperMini or Seeed Studio XIAO ESP32-C3).
+The Telemetry Client Node uses a custom **ESP32-C3** PCB and an SX1262 LoRa module.
 
 ### 2.1 SPI LoRa Transceiver Wiring
 
-| Signal Name | ESP32-C3 Pin | SX1262 Pin | SX1278 Pin | Description |
+| Signal Name | ESP32-C3 Pin | SX1262 Pin | Description |
 |---|---|---|---|---|
-| **SPI SCK** | `GPIO 6` | SCK | SCK | SPI Clock |
-| **SPI MISO** | `GPIO 2` | MISO | MISO | SPI Master In Slave Out |
-| **SPI MOSI** | `GPIO 7` | MOSI | MOSI | SPI Master Out Slave In |
-| **LoRa CS** | `GPIO 10` | NSS / CS | NSS / CS | Chip Select |
-| **LoRa RST** | `GPIO 0` | NRESET | NRESET | Hardware Reset |
-| **LoRa BUSY / DIO0** | `GPIO 5` (SX1262) / `GPIO 1` (SX1278) | BUSY | DIO0 | Interrupt / Busy line |
-| **LoRa DIO1** | `GPIO 8` (SX1262) | DIO1 | - | Radio Interrupt Line |
+| **SPI SCK** | `GPIO 6` | SCK | SPI Clock |
+| **SPI MISO** | `GPIO 2` | MISO | SPI Master In Slave Out |
+| **SPI MOSI** | `GPIO 7` | MOSI | SPI Master Out Slave In |
+| **LoRa CS** | `GPIO 10` | NSS / CS | Chip Select |
+| **LoRa RST** | `GPIO 0` | NRESET | Hardware Reset |
+| **LoRa BUSY** | `GPIO 5` | BUSY | Hardware Busy line |
+| **LoRa DIO1** | `GPIO 1` | DIO1 | Radio Interrupt Line |
 
-### 2.2 I2C Sensors & User Controls
+### 2.2 I2C Sensors
 
 | Signal / Control | ESP32-C3 Pin | Connected Hardware | Notes |
 |---|---|---|---|
 | **I2C SDA** | `GPIO 3` | AHT20, BMP280, TSL2561, SCD41 SDA pins | Shared I2C Bus |
 | **I2C SCL** | `GPIO 4` | AHT20, BMP280, TSL2561, SCD41 SCL pins | Shared I2C Bus |
-| **BOOT Button** | `GPIO 9` | On-board BOOT push button | Active LOW (Input Pullup). Press during boot to enter BLE mode |
-| **Status LED** | `GPIO 8` | On-board LED or External LED | Blinks during BLE config mode; solid during reboot |
+
+Node settings are defined in `lora-node/config.h` and uploaded over USB; the node PCB has no configuration button or status LED.

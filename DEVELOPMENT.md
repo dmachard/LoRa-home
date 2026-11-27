@@ -29,7 +29,25 @@ arduino-cli lib install "RadioLib" "Crypto" "Adafruit SSD1306" "Adafruit GFX Lib
 
 ---
 
-## 3. Compiling the Gateway (`lora-gw`)
+## 3. Detecting the board over USB
+
+Connect the board, then list the serial ports detected by `arduino-cli`:
+
+```bash
+arduino-cli board list --format json
+```
+
+For the ESP32-C3 node connected through its native USB interface, expect a port such as `/dev/ttyACM0` and USB properties identifying Espressif's `USB JTAG/serial debug unit` (`vid` `0x303A`, `pid` `0x1001`). Use the detected port when uploading or opening the serial monitor.
+
+To check whether Linux sees the USB device even if no serial port appears, run:
+
+```bash
+lsusb
+```
+
+Look for `Espressif USB JTAG/serial debug unit`. The `matching_boards` entries printed by `arduino-cli` are suggestions based on USB information and may not identify the exact board model; select the board according to its actual hardware.
+
+## 4. Compiling the Gateway (`lora-gw`)
 
 The Gateway is based on the **ESP32-C6** and an **SX1262** transceiver. It serves a local dashboard and exports Prometheus metrics.
 
@@ -61,9 +79,9 @@ cd lora-gw
 
 ---
 
-## 4. Compiling the Node (`lora-node`)
+## 5. Compiling the Node (`lora-node`)
 
-The Node is based on the **ESP32-C3** and an **SX1278** transceiver. It reads sensors and transmits encrypted payloads.
+The Node is based on the **ESP32-C3** and an **SX1262** transceiver. It reads sensors and transmits encrypted payloads.
 
 Navigate to the `lora-node/` directory:
 ```bash

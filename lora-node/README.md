@@ -1,42 +1,29 @@
-# Configurable Client Node (ESP32-C3 & SX1287/SX1278) — BLE Configuration & Wiring Guide
+# Configurable Client Node (ESP32-C3 & SX1262) — USB Configuration & Wiring Guide
 
-This directory contains the firmware for the **Configurable LoRa Client Node** based on an **ESP32-C3** microcontroller and a **SX1278** radio. 
+This directory contains the firmware for the **Configurable LoRa Client Node** based on an **ESP32-C3** microcontroller and an **SX1262** radio.
 
-Rather than hardcoding parameters, this node stores its configuration (ID, name, frequency, spreading factor, bandwidth, AES encryption key) inside the ESP32's non-volatile memory (NVM). At boot, it exposes a **Web Bluetooth (BLE) interface** allowing complete reconfiguration from a static web page without flashing!
+All node and radio settings are defined in [`config.h`](config.h). To change them, edit that file, recompile the firmware, and upload it over USB. The node does not use BLE or store configuration in NVM.
 
 ---
 
-## 🔄 Boot Cycle & Operation Workflow
+## Boot and configuration workflow
 
 ```mermaid
 stateDiagram-v2
-    [*] --> Boot : Power On / Reset
-    Boot --> BLE_Config : Load config from NVM & Advertise BLE (60s)
-    
-    state BLE_Config {
-        [*] --> WaitingConnection
-        WaitingConnection --> Connected : Web Bluetooth Pairs
-        Connected --> Save_Config : Click "Enregistrer & Redémarrer"
-        Save_Config --> Reboot : Write NVM
-        Reboot --> [*]
-    }
-    
-    BLE_Config --> LoRa_Mode : Timeout (60s elapsed without connection/changes)
-    LoRa_Mode --> LoRa_Mode : Read Sensors, Encrypt GCM, Transmit LoRa every 60s
+    [*] --> Boot
+    Boot --> Apply_Config : Read values compiled from config.h
+    Apply_Config --> LoRa_Mode : Initialize SX1262
+    LoRa_Mode --> LoRa_Mode : Read sensors, encrypt, transmit
 ```
 
-1. **Boot**: The ESP32-C3 reads configuration parameters from NVM. If empty, it loads default values.
-2. **BLE Config Mode**: For the **first 60 seconds** after boot, the node advertises its Bluetooth service as `ESP32-LoRa-Config`.
-   * Open the included `index.html` in Chrome/Edge, pair, read the settings, change them, and save.
-   * If a client is connected, the 60 seconds timer is suspended.
-3. **LoRa Mode**: After a save-and-reboot, or if 60 seconds elapse with no connection, the BLE stack is completely shut down and de-initialized (freeing up 40KB of RAM). The I2C sensor (AHT20) and LoRa radio are initialized with the loaded parameters, and normal telemetry transmission begins.
+Each configuration change requires a new compile and USB upload. Use the serial monitor over USB at 115200 baud to read startup and sensor logs.
 
 ---
 
 ## 🛠️ 1. Wiring Diagrams
 
-### 1.1 LoRa Module Connection (SX1262 & SX1278)
-Connect the SPI and interrupt pins of your LoRa module (SX1262 or SX1278) to the hardware interface of the ESP32-C3:
+### 1.1 SX1262 LoRa Module Connection
+Connect the SPI and interrupt pins of your SX1262 module to the hardware interface of the ESP32-C3:
 
 #### SX1262 Pinout (Recommended for 433 / 868 / 915 MHz)
 | LoRa Module Pin | ESP32-C3 Pin | Definition in Code | Description |
@@ -51,19 +38,7 @@ Connect the SPI and interrupt pins of your LoRa module (SX1262 or SX1278) to the
 | **DIO1** | `GPIO 1` | `LORA_DIO1` | Radio Interrupt line (`TxDone` / `RxDone`) |
 | **BUSY** | `GPIO 5` (or NC `-1`) | `LORA_BUSY` | Hardware Busy line (Recommended) |
 
-> ℹ️ **SX1262 RF Switch Note**: The firmware automatically calls `radio->setDio2AsRfSwitch(true)` to control the internal RF antenna switch via DIO2.
-
-#### SX1278 Pinout (Legacy 433 MHz)
-| LoRa Module Pin | ESP32-C3 Pin | Definition in Code | Description |
-|:---|:---|:---|:---|
-| **VCC** | `3V3` | - | 3.3V Power Supply (do not connect to 5V) |
-| **GND** | `GND` | - | Ground reference |
-| **SCK** | `GPIO 6` | `SPI_SCK` | SPI Clock line |
-| **MISO** | `GPIO 2` | `SPI_MISO` | SPI Master Input Slave Output |
-| **MOSI** | `GPIO 7` | `SPI_MOSI` | SPI Master Output Slave Input |
-| **NSS / CS** | `GPIO 10` | `LORA_CS` | SPI Chip Select |
-| **RST / RESET** | `GPIO 0` | `LORA_RST` | Hardware Reset control pin |
-| **DIO0** | `GPIO 1` | `LORA_DIO0` | Interrupt output |
+> ℹ️ The firmware configures SX1262 DIO2 as the RF switch control; only DIO1 and BUSY need ESP32 GPIO connections.
 
 ---
 
@@ -125,9 +100,6 @@ arduino-cli lib install "Crypto"
 arduino-cli lib install "Adafruit AHTX0"
 arduino-cli lib install "Adafruit BusIO"
 arduino-cli lib install "Adafruit Unified Sensor"
-arduino-cli lib install "NimBLE-Arduino"
-arduino-cli lib install "ArduinoJson"
-arduino-cli lib install "NimBLE-DataPipe"
 ```
 
 ---
@@ -165,18 +137,14 @@ arduino-cli upload -p /dev/ttyACM0 --fqbn esp32:esp32:esp32c3:CDCOnBoot=cdc --in
 
 ---
 
-## 🌐 4. How to use the BLE Configuration Interface
+## 4. Configure the node
 
-The static configuration client dashboard is located at `lora-node/index.html`.
+Edit the values in `config.h`, then compile and upload:
 
-1. **Requirements**: 
-   * A BLE-capable computer or Android device.
-   * Google Chrome, Microsoft Edge, or any browser supporting the **Web Bluetooth API**.
-2. **Steps**:
-   * Open the local `index.html` file in your browser.
-   * Power cycle / Reset your ESP32-C3 node.
-   * Click **"Se connecter"** in the web page within 60 seconds of booting the node.
-   * Pair with the device named **`ESP32-LoRa-Config`**.
-   * The web page will automatically retrieve the current parameters from the node's NVM.
-   * Modify parameters (e.g. Node ID, Node Name, LoRa Frequency, or AES Key).
-   * Click **"Enregistrer & Redémarrer"**. The node will save parameters to NVM and reboot into LoRa mode!
+```bash
+make
+make upload PORT=/dev/ttyACM0
+make monitor PORT=/dev/ttyACM0
+```
+
+The header contains the node ID and name, LoRa frequency and modem settings, transmit interval, and 16-byte AES key. Give each node a unique ID and name, and use the same AES key on the node and gateway. Replace the all-zero example key before deployment. The node name is limited to 7 characters.

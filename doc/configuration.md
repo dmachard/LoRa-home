@@ -1,6 +1,6 @@
 # Configuration & Provisioning Guide
 
-Both the **Gateway** and **Sensor Client Nodes** store configuration parameters in **Non-Volatile Memory (NVM)** and support wireless **Web Bluetooth (BLE) provisioning** directly from modern web browsers (Chrome, Edge, Opera).
+The **Gateway** stores configuration in non-volatile memory and supports Web Bluetooth (BLE) provisioning. The **Sensor Client Node** is configured at build time in `lora-node/config.h` and updated over USB.
 
 ---
 
@@ -22,36 +22,27 @@ The Gateway hosts a responsive web dashboard accessible over HTTP and Web Blueto
 
 ---
 
-## 2. Telemetry Node BLE Provisioning
+## 2. Telemetry Node USB Configuration
 
-Nodes advertise a Web Bluetooth service when unconfigured or when triggered manually.
+Edit the node ID, node name, AES key, LoRa frequency and modem settings, and transmit interval in `lora-node/config.h`. Use a unique node ID and the same AES key and radio settings as the Gateway.
 
-### How to Force BLE Config Mode on a Node
-1. **At Power-On / Boot:** Hold or press the **BOOT button (GPIO 9)** during the 1.5-second boot window.
-2. **From Running Mode:** Press the **BOOT button (GPIO 9)**. The node automatically saves a `force_config` flag and reboots into BLE mode.
-3. **On Radio Error:** If the radio chip fails to initialize (e.g. wrong hardware selection), the node automatically reboots into BLE mode.
+From `lora-node/`, compile and upload the new firmware:
 
-### Provisioning via Web Bluetooth
-1. Open the Gateway Administration Page (`http://<gateway-ip>/admin`).
-2. Scroll to the **Node BLE Configuration** section.
-3. Click **Connect to Node**. Select your node from the browser Bluetooth prompt (e.g., `ESP32-LoRa-NODE-03`).
-4. Modify any parameters:
-   - **Node ID (1–15)** & **Node Name** (e.g., `BUREAU`).
-   - **LoRa Chip Hardware:** Select **SX1262** or **SX1278**.
-   - **RF Parameters:** Frequency (e.g. `433.0 MHz`), Bandwidth (`125.0 kHz`), Spreading Factor (`SF7`–`SF12`), Coding Rate (`4/5`), Sync Word (`0x12` or `0x34`).
-     > ⚠️ **Important:** In single-channel transceivers (ESP32 + SX1262), the **Spreading Factor (SF)**, **Frequency**, **Bandwidth**, and **Sync Word** MUST be identical across all nodes and the Gateway.
-   - **Network AES Key:** Must match the Gateway's AES key.
-   - **Transmit Interval:** Sleeping / telemetry interval in seconds (e.g., `60s`).
-5. Click **Save Configuration**. The node saves settings to NVM and reboots into normal telemetry mode.
+```bash
+make
+make upload PORT=/dev/ttyACM0
+```
+
+The node has no BLE provisioning or configuration NVM; the compiled values take effect after upload.
 
 ---
 
-## 3. Wireless OTA Firmware Updates
+## 3. Node Firmware Updates
 
-Nodes support wireless Over-The-Air (OTA) firmware updates via BLE without disconnecting hardware or plugging in USB cables:
+Update node firmware over USB:
 
-1. Compile the firmware in `lora-node/`: `make compile` (generates `./build/lora-node.ino.bin`).
-2. Connect to the node via BLE on `http://<gateway-ip>/admin`.
-3. Under **Node OTA Update**, click **Choose File** and select `lora-node.ino.bin`.
-4. Click **Start OTA Update**. The progress bar will stream binary chunks directly into the ESP32 OTA partition.
-5. Upon completion, the node finalizes the flash, verifies integrity, and reboots automatically with the new firmware.
+```bash
+cd lora-node
+make
+make upload PORT=/dev/ttyACM0
+```

@@ -8,6 +8,9 @@ build/
 lora-gw/index_html.h
 lora-gw/update_html.h
 
+# Local node secrets & overrides
+**/config.local.h
+
 # Python caching
 __pycache__/
 *.pyc

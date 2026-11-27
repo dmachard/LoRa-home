@@ -61,25 +61,8 @@ To counter this:
 
 ---
 
-## 5. AES Key Hardening
+## 5. Node AES key configuration
 
-To avoid shipping a default hardcoded AES key in the firmware source (a critical vulnerability in case of source code theft or firmware decompilation):
+The node's 16-byte AES key is defined in `lora-node/config.h` and compiled into its firmware. Set it to the same value configured on the gateway, then upload the firmware over USB. The node does not provision this key over BLE or store it in NVM.
 
-*   **Zero initialization:** On the very first boot of a sensor node, the AES key in NVM (Preferences) is initialized to all zeros (`memset(0)`).
-*   **Operational block:** The node refuses to transmit meaningful data until a non-zero AES key has been configured via BLE provisioning.
-
----
-
-## 6. Secure BLE Provisioning
-
-To deploy and provision a new node:
-
-1.  The installer holds the **BOOT** button during startup to force entry into **BLE Configuration Mode**.
-2.  The node starts its BLE service (secured by the `NimBLE-DataPipe` protocol).
-3.  The installer connects to the node via the local Web Bluetooth admin interface.
-4.  The interface allows securely configuring:
-    *   The node's unique AES key.
-    *   The node identifier (`node_id`).
-    *   The node name (`node_name`).
-    *   The LoRa transmission interval.
-5.  Parameters are stored in the ESP32's non-volatile memory (NVM). On reboot, the node loads its unique key and begins secured transmissions.
+The example key in `config.h` is all zeros and must be replaced for deployment. A key compiled into firmware is not a hardware secret and may be extracted from source or firmware images.
