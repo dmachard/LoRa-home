@@ -107,7 +107,7 @@ On the first boot (when the configuration is not yet initialized in NVM) or when
 ### 5.1 Step-by-Step Configuration:
 1. **Power up the Gateway**: The OLED display will show `[ BLE CONFIG MODE ]` and the advertising name (e.g., `ESP32-LoRa-Gateway-XXXX`).
 2. **Open the Configuration Portal**:
-   * Open the local file `lora-gw/html/index.html` in a Web-Bluetooth-compatible browser (e.g., Google Chrome or Microsoft Edge).
+   * Open the local file `lora-gw/html/admin.html` in a Web-Bluetooth-compatible browser (e.g., Google Chrome or Microsoft Edge).
    * *Note: Web Bluetooth requires a secure context. Opening a local file (`file:///`) is allowed and trusted by browsers for this API.*
 3. **Connect to the Gateway**:
    * Scroll to the BLE configuration tab and click **"Se connecter à la Passerelle"** (Connect to Gateway).

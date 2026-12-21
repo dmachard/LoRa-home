@@ -1,105 +1,51 @@
-# ESP32 LoRa Gateway & Node — Development & Compilation Guide
+# Development Environment & USB Detection Guide
 
-This document describes how to set up the development environment, install all required cores and libraries, and compile or flash the Gateway and Node firmwares in this repository.
+Shared toolchain setup and USB troubleshooting for both firmwares in this repository.
 
 ---
 
-## 1. Prerequisites: Install `arduino-cli`
+## 1. Install `arduino-cli` & ESP32 Core
 
-To avoid embedding local binaries, install `arduino-cli` globally in your user-level binary directory:
+Install `arduino-cli` globally into `~/.local/bin` (ensure `~/.local/bin` is in your `PATH`):
+
 ```bash
 curl -fsSL https://raw.githubusercontent.com/arduino/arduino-cli/master/install.sh | BINDIR=~/.local/bin sh
 ```
-Make sure `~/.local/bin` is added to your environment `PATH` (typically inside your `~/.bashrc` or `~/.profile`).
 
----
-
-## 2. Core and Library Installation
-
-Once `arduino-cli` is installed, install the ESP32 platform core and all required libraries by executing:
+Install the ESP32 platform core:
 
 ```bash
-# 2.1 Update the index and install the ESP32 core
 arduino-cli core update-index
 arduino-cli core install esp32:esp32
-
-# 2.2 Install all library dependencies
-arduino-cli lib install "RadioLib" "Crypto" "Adafruit SSD1306" "Adafruit GFX Library" "Adafruit AHTX0" "Adafruit BusIO" "Adafruit Unified Sensor" "NimBLE-Arduino" "ArduinoJson" "NimBLE-DataPipe"
 ```
 
 ---
 
-## 3. Detecting the board over USB
+## 2. Detecting the Board over USB
 
-Connect the board, then list the serial ports detected by `arduino-cli`:
-
-```bash
-arduino-cli board list --format json
-```
-
-For the ESP32-C3 node connected through its native USB interface, expect a port such as `/dev/ttyACM0` and USB properties identifying Espressif's `USB JTAG/serial debug unit` (`vid` `0x303A`, `pid` `0x1001`). Use the detected port when uploading or opening the serial monitor.
-
-To check whether Linux sees the USB device even if no serial port appears, run:
+Connect the board, then list detected serial ports:
 
 ```bash
-lsusb
+arduino-cli board list
 ```
 
-Look for `Espressif USB JTAG/serial debug unit`. The `matching_boards` entries printed by `arduino-cli` are suggestions based on USB information and may not identify the exact board model; select the board according to its actual hardware.
+For ESP32-C3 / ESP32-C6 native USB-CDC interfaces, expect a port such as `/dev/ttyACM0` (`Espressif USB JTAG/serial debug unit`, VID `0x303A`, PID `0x1001`).
 
-## 4. Compiling the Gateway (`lora-gw`)
+To verify Linux sees the USB device even if no serial port appears:
 
-The Gateway is based on the **ESP32-C6** and an **SX1262** transceiver. It serves a local dashboard and exports Prometheus metrics.
-
-Navigate to the `lora-gw/` directory:
 ```bash
-cd lora-gw
+lsusb | grep -i espressif
 ```
 
-*   **Generate Web Assets & Compile**:
-    ```bash
-    make
-    ```
-    *(This runs `generate_assets.py` to convert `html/` files to `PROGMEM` headers, then compiles the sketch).*
-*   **Compile Only**:
-    ```bash
-    make compile
-    ```
-*   **Upload to Board** (via USB, default port `/dev/ttyACM0`):
-    ```bash
-    make upload PORT=/dev/ttyACM0
-    ```
-*   **Start Serial Monitor**:
-    ```bash
-    make monitor PORT=/dev/ttyACM0
-    ```
+If you get `Permission denied` on `/dev/ttyACM0`:
 
-> [!NOTE]
-> The Gateway Makefile automatically appends `:PartitionScheme=min_spiffs` to the FQBN. This minimizes the SPIFFS storage to 128KB, freeing up **1.9MB of APP space** to allow OTA updates to fit comfortably.
+```bash
+sudo chmod 666 /dev/ttyACM0
+```
 
 ---
 
-## 5. Compiling the Node (`lora-node`)
+## 3. Build, Flash & Firmware-Specific Libraries
 
-The Node is based on the **ESP32-C3** and an **SX1262** transceiver. It reads sensors and transmits encrypted payloads.
-
-Navigate to the `lora-node/` directory:
-```bash
-cd lora-node
-```
-
-*   **Compile Only**:
-    ```bash
-    make compile
-    ```
-*   **Upload to Board** (via USB, default port `/dev/ttyACM0`):
-    ```bash
-    make upload PORT=/dev/ttyACM0
-    ```
-*   **Start Serial Monitor**:
-    ```bash
-    make monitor PORT=/dev/ttyACM0
-    ```
-
-> [!NOTE]
-> The Node Makefile compiles using `esp32:esp32:esp32c3:CDCOnBoot=cdc` by default to ensure serial output print statements are visible on the native USB-CDC port.
+- **Gateway (`lora-gw`, ESP32-C6)** — [`lora-gw/README.md`](lora-gw/README.md): libraries, `make` build/flash (`PartitionScheme=min_spiffs` for 1.9 MB APP / OTA), BLE provisioning, Wi-Fi OTA.
+- **Client Node (`lora-node`, ESP32-C3)** — [`lora-node/README.md`](lora-node/README.md): libraries, wiring, `config.local.h`, `make` build/flash (`CDCOnBoot=cdc`), Deep Sleep flashing, SCD41 calibration.

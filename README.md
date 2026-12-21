@@ -35,41 +35,12 @@ The Gateway exports **Prometheus metrics** (`/metrics`) for Grafana visualizatio
 
 ## Quick Start (Build & Flash)
 
-### 1. Prerequisites
-Install [`arduino-cli`](https://arduino.github.io/arduino-cli/) globally:
+Each firmware has its own setup, wiring, and build/flash guide:
 
-```bash
-curl -fsSL https://raw.githubusercontent.com/arduino/arduino-cli/master/install.sh | BINDIR=~/.local/bin sh
-```
+- **Gateway (ESP32-C6)** — [`lora-gw/README.md`](lora-gw/README.md): prerequisites, `make` build/flash, BLE provisioning, and Wi-Fi OTA updates.
+- **Client Node (ESP32-C3)** — [`lora-node/README.md`](lora-node/README.md): wiring diagrams, `config.local.h`, `make` build/flash, Deep Sleep flashing, and SCD41 calibration.
 
-Install ESP32 core and required libraries:
-```bash
-# Update index and install core
-arduino-cli core update-index
-arduino-cli core install esp32:esp32
-
-# Install required library dependencies
-arduino-cli lib install "RadioLib" "Crypto" "Adafruit SSD1306" "Adafruit GFX Library" \
-                        "Adafruit AHTX0" "Adafruit BusIO" "Adafruit Unified Sensor" \
-                        "NimBLE-Arduino" "ArduinoJson" "NimBLE-DataPipe"
-```
-
-### 2. Compile & Flash Gateway (`lora-gw`)
-```bash
-cd lora-gw
-make         # Generates web assets & compiles ESP32-C6 firmware
-make upload  # Flashes via USB (Default port: /dev/ttyACM0)
-```
-
-### 3. Compile & Flash Client Node (`lora-node`)
-```bash
-cd lora-node
-make compile # Compiles ESP32-C3 node firmware
-make upload  # Flashes via USB (Default port: /dev/ttyACM0)
-```
-
-> [!TIP]
-> For advanced build flags, custom serial ports, and monitor usage, refer to [DEVELOPMENT.md](DEVELOPMENT.md).
+> For advanced build flags, USB port detection, and serial monitor usage, refer to [DEVELOPMENT.md](DEVELOPMENT.md).
 
 ---
 
