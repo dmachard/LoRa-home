@@ -35,9 +35,9 @@ graph TD
 The Gateway acts as the central receiver, decryptor, web host, and telemetry exporter.
 
 * **Microcontroller (MCU):** ESP32-C6
-* **Multi-Radio Hardware Support:** Dynamic runtime support for **SX1262** or **SX1278** transceivers (selectable via Web/BLE UI).
+* **Radio:** SX1262 (`E22-900M22S`, 868 MHz) configured via `lora-gw/config.h` and NVM parameters.
 * **OLED Display:** SSD1306 (128x64 I2C) displaying real-time reception status, WiFi state, and BLE provisioning indicator.
-* **Persistent Storage (NVM):** Non-Volatile Memory (Preferences) stores WiFi credentials, Admin password, static IP settings, selected radio chip, and shared AES key.
+* **Persistent Storage (NVM):** Non-Volatile Memory (Preferences) stores WiFi credentials, Admin password, static IP settings, LoRa RF parameters, and shared AES key.
 * **Web & Metrics Server:**
   * Serves embedded minified Web UI (`index.html`, `admin.html`, `update.html`).
   * Exposes JSON API (`/api/nodes`, `/api/gw_config`).
@@ -60,7 +60,7 @@ The client node reads environmental sensors, encrypts the payload, and transmits
   * **TSL2561:** Ambient Light Intensity (Lux)
   * **SCD41 / SCD40:** Photoacoustic CO₂ Concentration (ppm), Temperature (°C) & Humidity (%)
   * **INA226:** Bus / Battery Voltage (V) Monitor
-* **Configuration:** Node ID, node name, transmission interval, LoRa RF settings, and AES-128 key are defined in `lora-node/config.h` and applied by recompiling and uploading over USB.
+* **Configuration:** Defaults live in `lora-node/config.h` and can be overridden in `lora-node/config.local.h` (gitignored). Applied by recompiling and uploading over USB.
 * **Operating Modes:**
   * **Normal Telemetry Mode:** Reads sensors, constructs packed `SensorPayload`, encrypts the frame via AES-128-GCM, transmits it, and waits for the next cycle.
 

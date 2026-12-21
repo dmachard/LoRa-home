@@ -63,6 +63,6 @@ To counter this:
 
 ## 5. Node AES key configuration
 
-The node's 16-byte AES key is defined in `lora-node/config.h` and compiled into its firmware. Set it to the same value configured on the gateway, then upload the firmware over USB. The node does not provision this key over BLE or store it in NVM.
+The node's 16-byte AES key defaults to all zeros in `lora-node/config.h` and should be set in `lora-node/config.local.h` (gitignored) to match the Gateway key before compiling and uploading over USB. The node does not provision this key over BLE or store it in NVM.
 
-The example key in `config.h` is all zeros and must be replaced for deployment. A key compiled into firmware is not a hardware secret and may be extracted from source or firmware images.
+A key compiled into firmware is not a hardware secret and may be extracted from firmware images.

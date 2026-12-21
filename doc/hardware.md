@@ -6,52 +6,62 @@ This document describes the physical pinouts and connections for both the **ESP3
 
 ## 1. Gateway Hardware Setup (ESP32-C6)
 
-The Gateway uses an **ESP32-C6** microcontroller board paired with a LoRa module and an OLED display.
+The Gateway uses an **ESP32-C6-WROOM-1-N8** module paired with an **E22-900M22S (SX1262, 868 MHz)** LoRa transceiver and an I2C OLED display.
 
-### 1.1 SPI LoRa Transceiver Wiring
+### 1.1 SPI LoRa Transceiver Wiring (SX1262 / E22-900M22S)
 
-| Signal Name | ESP32-C6 Pin | SX1262 Pin | SX1278 Pin | Description |
+| Signal Name | ESP32-C6 Pin | E22-900M22S Pin | Config Macro | Description |
 |---|---|---|---|---|
-| **SPI SCK** | `GPIO 6` | SCK | SCK | SPI Clock |
-| **SPI MISO** | `GPIO 2` | MISO | MISO | SPI Master In Slave Out |
-| **SPI MOSI** | `GPIO 7` | MOSI | MOSI | SPI Master Out Slave In |
-| **LoRa CS** | `GPIO 10` | NSS / CS | NSS / CS | Chip Select |
-| **LoRa RST** | `GPIO 11` | NRESET | NRESET | Hardware Reset |
-| **LoRa BUSY / DIO0** | `GPIO 12` (SX1262) / `GPIO 1` (SX1278) | BUSY | DIO0 | Interrupt / Busy line |
-| **LoRa DIO1** | `GPIO 13` (SX1262) | DIO1 | - | Radio Interrupt Line |
+| **SPI SCK** | `GPIO 19` | `SCK` | `SPI_SCK` | SPI Clock |
+| **SPI MISO** | `GPIO 21` | `MISO` | `SPI_MISO` | SPI Master In Slave Out |
+| **SPI MOSI** | `GPIO 20` | `MOSI` | `SPI_MOSI` | SPI Master Output Slave Input |
+| **LoRa CS** | `GPIO 18` | `NSS` | `LORA_CS` | SPI Chip Select |
+| **LoRa RST** | `GPIO 22` | `NRST` | `LORA_RST` | Hardware Reset |
+| **LoRa BUSY** | `GPIO 23` | `BUSY` | `LORA_BUSY` | Hardware Busy line |
+| **LoRa DIO1** | `GPIO 4` | `DIO1` | `LORA_DIO1` | Radio Interrupt Line |
 
-### 1.2 OLED Display (SSD1306 128x64 I2C)
+- `DIO2` on the E22-900M22S is wired directly to `TXEN` and driven by `setDio2AsRfSwitch(true)`.
 
-| Signal Name | ESP32-C6 Pin | SSD1306 OLED Pin | Description |
+### 1.2 I2C & OLED Display (SSD1306 128x64)
+
+| Signal Name | ESP32-C6 Pin | SSD1306 Pin | Config Macro | Description |
+|---|---|---|---|---|
+| **I2C SDA** | `GPIO 6` | `SDA` | `I2C_SDA` | Serial Data (4.7 kΩ pull-up to 3.3V) |
+| **I2C SCL** | `GPIO 7` | `SCL` | `I2C_SCL` | Serial Clock (4.7 kΩ pull-up to 3.3V) |
+| **VCC** | `3.3V` | `VCC` | - | Power Supply |
+| **GND** | `GND` | `GND` | - | Ground |
+
+### 1.3 System Pins (USB & BOOT Button)
+
+| Signal Name | ESP32-C6 Pin | Config Macro | Description |
 |---|---|---|---|
-| **I2C SDA** | `GPIO 4` | SDA | Serial Data |
-| **I2C SCL** | `GPIO 5` | SCL | Serial Clock |
-| **VCC** | `3.3V` | VCC | Power Supply |
-| **GND** | `GND` | GND | Ground |
+| **BOOT Button** | `GPIO 9` | `BOOT_BUTTON_PIN` | Pull-up 10 kΩ to 3.3V, active LOW. Hold at boot for BLE config mode; press during operation to switch OLED views |
+| **USB D-** | `GPIO 12` | - | Native USB-CDC (`DATA-`, compile with `CDCOnBoot=cdc`) |
+| **USB D+** | `GPIO 13` | - | Native USB-CDC (`DATA+`, compile with `CDCOnBoot=cdc`) |
 
 ---
 
 ## 2. Node Hardware Setup (ESP32-C3)
 
-The Telemetry Client Node uses a custom **ESP32-C3** PCB and an SX1262 LoRa module.
+The Telemetry Client Node uses a custom **ESP32-C3** PCB and an **SX1262** LoRa module.
 
-### 2.1 SPI LoRa Transceiver Wiring
+### 2.1 SPI LoRa Transceiver Wiring (SX1262)
 
-| Signal Name | ESP32-C3 Pin | SX1262 Pin | Description |
+| Signal Name | ESP32-C3 Pin | SX1262 Pin | Config Macro | Description |
 |---|---|---|---|---|
-| **SPI SCK** | `GPIO 6` | SCK | SPI Clock |
-| **SPI MISO** | `GPIO 2` | MISO | SPI Master In Slave Out |
-| **SPI MOSI** | `GPIO 7` | MOSI | SPI Master Out Slave In |
-| **LoRa CS** | `GPIO 10` | NSS / CS | Chip Select |
-| **LoRa RST** | `GPIO 0` | NRESET | Hardware Reset |
-| **LoRa BUSY** | `GPIO 5` | BUSY | Hardware Busy line |
-| **LoRa DIO1** | `GPIO 1` | DIO1 | Radio Interrupt Line |
+| **SPI SCK** | `GPIO 6` | `SCK` | `SPI_SCK` | SPI Clock |
+| **SPI MISO** | `GPIO 2` | `MISO` | `SPI_MISO` | SPI Master In Slave Out |
+| **SPI MOSI** | `GPIO 7` | `MOSI` | `SPI_MOSI` | SPI Master Out Slave In |
+| **LoRa CS** | `GPIO 10` | `NSS / CS` | `LORA_CS` | Chip Select |
+| **LoRa RST** | `GPIO 0` | `NRESET` | `LORA_RST` | Hardware Reset |
+| **LoRa BUSY** | `GPIO 5` | `BUSY` | `LORA_BUSY` | Hardware Busy line |
+| **LoRa DIO1** | `GPIO 1` | `DIO1` | `LORA_DIO1` | Radio Interrupt Line |
 
 ### 2.2 I2C Sensors
 
-| Signal / Control | ESP32-C3 Pin | Connected Hardware | Notes |
-|---|---|---|---|
-| **I2C SDA** | `GPIO 3` | AHT20, BMP280, TSL2561, SCD41 SDA pins | Shared I2C Bus |
-| **I2C SCL** | `GPIO 4` | AHT20, BMP280, TSL2561, SCD41 SCL pins | Shared I2C Bus |
+| Signal / Control | ESP32-C3 Pin | Config Macro | Connected Hardware | Notes |
+|---|---|---|---|---|
+| **I2C SDA** | `GPIO 3` | `I2C_SDA` | AHT20, BMP280, TSL2561, SCD41, INA226 | Shared I2C Bus |
+| **I2C SCL** | `GPIO 4` | `I2C_SCL` | AHT20, BMP280, TSL2561, SCD41, INA226 | Shared I2C Bus |
 
-Node settings are defined in `lora-node/config.h` and uploaded over USB; the node PCB has no configuration button or status LED.
+Node settings default to `lora-node/config.h` and can be overridden in `lora-node/config.local.h` (gitignored). The node PCB has no configuration button or status LED; on cold boot, USB CDC stays open for 8 seconds before entering Deep Sleep to allow reflashing.

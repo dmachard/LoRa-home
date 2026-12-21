@@ -1,64 +1,28 @@
-# LoRa@Home — Secure ESP32 LoRa Telemetry System
+# LoRa@Home
 
-<p align="center">
-  <img src="lora-gw/html/icon.svg" alt="LoRa@Home Gateway" width="120" height="120">
-</p>
+Local LoRa telemetry system: an **ESP32-C6 + SX1262** gateway and **ESP32-C3 + SX1262** battery-powered sensor nodes, communicating over a custom binary protocol (`shared_protocol.h`) encrypted with **AES-128-GCM**.
 
-[![Platform](https://img.shields.io/badge/Platform-ESP32--C6%20%7C%20ESP32--C3-blue.svg)](https://www.espressif.com/)
-[![PWA](https://img.shields.io/badge/PWA-Ready-6366f1.svg)](https://loragw.mchd.me)
+![Dashboard](doc/imgs/webinterface.png)
 
-An end-to-end, privacy-focused home telemetry network featuring a modular **ESP32-C6 Web Gateway** and configurable **ESP32-C3 Sensor Client Nodes**. Sensor measurements are securely transmitted over **LoRa** using authenticated **AES-128 GCM** encryption.
+## Features
 
-The Gateway exports **Prometheus metrics** (`/metrics`) for Grafana visualization, serves a live diagnostic dashboard, and handles seamless wireless **Web Bluetooth (BLE) provisioning** directly from modern web browsers. The web interface is a **Progressive Web App (PWA)** — installable on desktop and mobile directly from the browser.
+- **Encrypted LoRa link**: AES-128-GCM with 96-bit IV (`node_id` + `seq` + boot random ID), 64-bit tag (`TAG_SIZE = 8`), and ACK/retry.
+- **Gateway web UI (PWA)**: live node telemetry, RSSI/SNR/LQI, diagnostic counters, admin page (`admin.html`), and Wi-Fi OTA updates (`/update`).
+- **Prometheus**: `/metrics` endpoint for Grafana scraping.
+- **Gateway provisioning**: Web Bluetooth (BLE) and NVS storage (`Preferences`).
+- **Sensor nodes**: I2C auto-detection cached in RTC memory (AHT20, BMP280, TSL2561, SCD40/SCD41, INA226), Deep Sleep, build-time config via `config.local.h`.
 
+## Build & Flash
 
----
+- **Gateway (ESP32-C6)**: [`lora-gw/README.md`](lora-gw/README.md) — libraries, `make`, BLE provisioning, OTA.
+- **Node (ESP32-C3)**: [`lora-node/README.md`](lora-node/README.md) — wiring, `config.local.h`, `make`, Deep Sleep flashing, SCD41 calibration.
+- **Shared setup & USB detection**: [`DEVELOPMENT.md`](DEVELOPMENT.md) — `arduino-cli`, ESP32 core, `lsusb` / `board list`.
 
-## Interface Preview
+## Documentation
 
-![LoRa Gateway Dashboard](doc/imgs/webinterface.png)
-
----
-
-## Key Features
-
-- **Authenticated AES-128 GCM Encryption**: Hardware-accelerated cryptographic protection with 96-bit IVs and 32-bit auth tags preventing spoofing and replay attacks.
-- **Long-Range LoRa Protocol**: Custom binary protocol (`shared_protocol.h`) optimized for low bandwidth, range, and battery efficiency.
-- **Web Gateway & Diagnostics**: Embedded Web UI on ESP32-C6 for real-time node monitoring, signal strength (RSSI/SNR), packet counters, and configuration.
-- **Prometheus Integration**: Exposes standard `/metrics` endpoint for Grafana visual dashboards, alerts, and time-series history.
-- **Browser BLE Provisioning**: Provision WiFi credentials, AES security keys.
-- **Plug & Play Sensor Auto-Discovery**: Client nodes dynamically detect connected I2C sensors at startup (AHT20, BMP280, TSL2561, SCD40/SCD41, INA226).
-- **Dynamic NVM Storage**: Persistent parameter management using ESP32 Preferences/NVM storage.
-- **Low Power Ready**: Deep sleep state support on sensor client nodes for battery-powered operations.
-
----
-
-## Quick Start (Build & Flash)
-
-Each firmware has its own setup, wiring, and build/flash guide:
-
-- **Gateway (ESP32-C6)** — [`lora-gw/README.md`](lora-gw/README.md): prerequisites, `make` build/flash, BLE provisioning, and Wi-Fi OTA updates.
-- **Client Node (ESP32-C3)** — [`lora-node/README.md`](lora-node/README.md): wiring diagrams, `config.local.h`, `make` build/flash, Deep Sleep flashing, and SCD41 calibration.
-
-> For advanced build flags, USB port detection, and serial monitor usage, refer to [DEVELOPMENT.md](DEVELOPMENT.md).
-
----
-
-## Complete Documentation
-
-Detailed technical documentation is available in the [`doc/`](doc/) directory:
-
-- [**System Architecture**](doc/architecture.md): Overview of gateway pipeline, node lifecycle, and data flow.
-- [**Protocol Specification**](doc/protocol.md): Frame formats, field layouts, scaling factors, and packet parsing rules.
-- [**Security Model**](doc/security.md): AES-128 GCM encryption scheme, IV construction, replay prevention, and BLE security.
-- [**Hardware & Wiring**](doc/hardware.md): Complete pinout diagrams and schematic wiring tables for Gateway and Node hardware.
-- [**Compatible Sensors**](doc/sensors.md): Sensor driver specifications, I2C address map, and instructions for extending sensor support.
-- [**Configuration & Provisioning**](doc/configuration.md): Web UI dashboard navigation, BLE Web Bluetooth provisioning workflow, and OTA updates.
-
----
-
-## License
-
-Distributed under the MIT License. See [`LICENSE`](LICENSE) for details.
-
-
+- [`doc/architecture.md`](doc/architecture.md) — system overview.
+- [`doc/hardware.md`](doc/hardware.md) — ESP32-C6 / E22-900M22S and ESP32-C3 pinouts.
+- [`doc/protocol.md`](doc/protocol.md) — frame format and field scaling.
+- [`doc/security.md`](doc/security.md) — AES-128-GCM, IV construction, replay protection.
+- [`doc/sensors.md`](doc/sensors.md) — supported I2C sensors and reading IDs.
+- [`doc/configuration.md`](doc/configuration.md) — gateway and node configuration.

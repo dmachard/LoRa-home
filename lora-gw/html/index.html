@@ -1188,7 +1188,7 @@
 
     function getStationAltitude() {
       const saved = safeGetItem('station_altitude');
-      return saved !== null ? parseFloat(saved) : 96.0;
+      return saved !== null ? parseFloat(saved) : 0.0;
     }
 
     function toggleRadioLegend() {

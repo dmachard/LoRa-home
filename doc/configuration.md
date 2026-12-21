@@ -1,6 +1,6 @@
 # Configuration & Provisioning Guide
 
-The **Gateway** stores configuration in non-volatile memory and supports Web Bluetooth (BLE) provisioning. The **Sensor Client Node** is configured at build time in `lora-node/config.h` and updated over USB.
+The **Gateway** stores configuration in non-volatile memory and supports Web Bluetooth (BLE) provisioning via `lora-gw/html/admin.html`. The **Sensor Client Node** is configured at build time (`lora-node/config.h`, overridden in gitignored `lora-node/config.local.h`) and updated over USB.
 
 ---
 
@@ -16,7 +16,7 @@ The Gateway hosts a responsive web dashboard accessible over HTTP and Web Blueto
 ### Configurable Gateway Settings
 - **WiFi Settings:** SSID & Passphrase.
 - **Network Mode:** DHCP or Static IP (Local IP, Gateway Router, Subnet Mask).
-- **LoRa Hardware Chip:** Select **SX1262** or **SX1278** transceiver.
+- **LoRa Parameters:** Frequency, bandwidth, SF, CR, and sync word (SX1262).
 - **Encryption Key:** 128-bit AES-GCM network key (hexadecimal format).
 - **Admin Password:** Security password for saved HTTP POST configurations.
 
@@ -24,7 +24,7 @@ The Gateway hosts a responsive web dashboard accessible over HTTP and Web Blueto
 
 ## 2. Telemetry Node USB Configuration
 
-Edit the node ID, node name, AES key, LoRa frequency and modem settings, and transmit interval in `lora-node/config.h`. Use a unique node ID and the same AES key and radio settings as the Gateway.
+Override defaults in `lora-node/config.local.h` (gitignored; automatically included by `lora-node/config.h`). Use a unique node ID and the same AES key and radio settings as the Gateway.
 
 From `lora-node/`, compile and upload the new firmware:
 

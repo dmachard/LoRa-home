@@ -75,14 +75,14 @@ make clean
 ```
 
 ### 3.2 Manual CLI Commands (Reference)
-If running manually, compile specifying the `min_spiffs` partition scheme to allow enough application program space:
+If running manually, compile with `min_spiffs` (1.9 MB APP for OTA) and `CDCOnBoot=cdc` (native USB-CDC serial logs):
 
 ```bash
 # Compile
-arduino-cli compile --fqbn esp32:esp32:esp32c6:PartitionScheme=min_spiffs --output-dir ./build lora-gw.ino
+arduino-cli compile --fqbn esp32:esp32:esp32c6:PartitionScheme=min_spiffs,CDCOnBoot=cdc --output-dir ./build lora-gw.ino
 
 # Upload
-arduino-cli upload -p /dev/ttyACM0 --fqbn esp32:esp32:esp32c6:PartitionScheme=min_spiffs --input-dir ./build
+arduino-cli upload -p /dev/ttyACM0 --fqbn esp32:esp32:esp32c6:PartitionScheme=min_spiffs,CDCOnBoot=cdc --input-dir ./build
 ```
 
 ---
