@@ -55,9 +55,8 @@ IPAddress gateway(0, 0, 0, 0);
 IPAddress subnet(0, 0, 0, 0);
 
 // ==========================================
-// GATEWAY LORA CHIP & RADIO CONFIGURATION
+// GATEWAY LORA RADIO CONFIGURATION (SX1262)
 // ==========================================
-uint8_t gw_lora_chip = 2; // 1 = SX1278, 2 = SX1262
 float gw_lora_freq = LORA_FREQ;
 uint8_t gw_lora_sync = 0x12;
 uint8_t gw_lora_sf = LORA_SF;

@@ -24,18 +24,12 @@
 #define SCREEN_ADDRESS 0x3C
 
 // ==========================================
-// LORA PHYSICAL TRANSCEIVER CHIP & PIN CONFIG
-// 1 = SX1278, 2 = SX1262
+// LORA PHYSICAL TRANSCEIVER PIN CONFIG (SX1262)
 // ==========================================
-#ifndef LORA_HARDWARE_CHIP
-#define LORA_HARDWARE_CHIP 2
-#endif
-
 #define SPI_SCK 7
 #define SPI_MISO 2
 #define SPI_MOSI 0
 #define LORA_CS 10
-#define LORA_DIO0 1
 #define LORA_DIO1 13
 #define LORA_RST 11
 #define LORA_BUSY 12

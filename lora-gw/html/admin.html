@@ -126,19 +126,10 @@
             <div style="display: flex; flex-direction: column; gap: 24px;">
               <!-- Radio Hardware Card -->
               <div class="stat-card">
-                <h3 style="margin-top:0; font-size: 15px; font-weight: 700; color: #38bdf8; border-bottom:1px solid var(--divider-border); padding-bottom:10px; margin-bottom:15px;" data-i18n="gw_sec_hw">Gateway Radio Hardware</h3>
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
-                  <div class="form-group">
-                    <label for="gw_lora_chip" data-i18n="gw_lora_chip">Gateway Transceiver Chip</label>
-                    <select id="gw_lora_chip" required>
-                      <option value="2">SX1262</option>
-                      <option value="1">SX1278</option>
-                    </select>
-                  </div>
-                  <div class="form-group">
-                    <label for="gw_lora_sync" data-i18n="gw_lora_sync">Sync Word (Hex)</label>
-                    <input type="text" id="gw_lora_sync" required placeholder="0x12" value="0x12">
-                  </div>
+                <h3 style="margin-top:0; font-size: 15px; font-weight: 700; color: #38bdf8; border-bottom:1px solid var(--divider-border); padding-bottom:10px; margin-bottom:15px;" data-i18n="gw_sec_hw">Gateway Radio Hardware (SX1262)</h3>
+                <div class="form-group">
+                  <label for="gw_lora_sync" data-i18n="gw_lora_sync">Sync Word (Hex)</label>
+                  <input type="text" id="gw_lora_sync" required placeholder="0x12" value="0x12">
                 </div>
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
                   <div class="form-group">
@@ -820,7 +811,6 @@
           document.getElementById('gw_local_ip').value = json.local_ip || '';
           document.getElementById('gw_gateway_ip').value = json.gateway_ip || '';
           document.getElementById('gw_subnet_mask').value = json.subnet_mask || '';
-          document.getElementById('gw_lora_chip').value = json.lora_chip || 2;
           document.getElementById('gw_lora_freq').value = formatFreq(json.lora_freq);
           document.getElementById('gw_lora_bw').value = parseFloat(json.lora_bw || 125.0).toFixed(1);
           document.getElementById('gw_lora_sf').value = json.lora_sf || 9;
@@ -846,7 +836,6 @@
         document.getElementById('gw_local_ip').value = json.local_ip || '';
         document.getElementById('gw_gateway_ip').value = json.gateway_ip || '';
         document.getElementById('gw_subnet_mask').value = json.subnet_mask || '';
-        document.getElementById('gw_lora_chip').value = json.lora_chip || 2;
         document.getElementById('gw_lora_freq').value = formatFreq(json.lora_freq);
         document.getElementById('gw_lora_bw').value = parseFloat(json.lora_bw || 125.0).toFixed(1);
         document.getElementById('gw_lora_sf').value = json.lora_sf || 9;
@@ -912,7 +901,6 @@
         local_ip: document.getElementById('gw_local_ip').value.trim(),
         gateway_ip: document.getElementById('gw_gateway_ip').value.trim(),
         subnet_mask: document.getElementById('gw_subnet_mask').value.trim(),
-        lora_chip: parseInt(document.getElementById('gw_lora_chip').value),
         lora_freq: parseFloat(document.getElementById('gw_lora_freq').value),
         lora_bw: parseFloat(document.getElementById('gw_lora_bw').value),
         lora_sf: parseInt(document.getElementById('gw_lora_sf').value),

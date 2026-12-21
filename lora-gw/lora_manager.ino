@@ -2,7 +2,6 @@
 #include <freertos/queue.h>
 #include <freertos/task.h>
 
-extern uint8_t gw_lora_chip;
 extern float gw_lora_freq;
 extern uint8_t gw_lora_sync;
 extern uint8_t gw_lora_sf;
@@ -310,29 +309,16 @@ void initLoRa() {
 
   SPI.begin(SPI_SCK, SPI_MISO, SPI_MOSI);
 
-  int state = RADIOLIB_ERR_UNKNOWN;
-
-  if (gw_lora_chip == 2) {
-    Serial.println("Initializing Gateway Radio: SX1262...");
-    Module* mod = new Module(LORA_CS, LORA_DIO1, LORA_RST, LORA_BUSY);
-    SX1262* radio62 = new SX1262(mod);
-    state = radio62->begin(gw_lora_freq, gw_lora_bw, gw_lora_sf, gw_lora_cr, gw_lora_sync,
-                           LORA_POWER, LORA_PREAMBLE);
-    if (state == RADIOLIB_ERR_NONE) {
-      radio62->setDio2AsRfSwitch(true);
-      radio62->setRegulatorDCDC();
-      Serial.println("Gateway SX1262 initialized successfully!");
-      radio = radio62;
-    }
-  } else {
-    Serial.println("Initializing Gateway Radio: SX1278...");
-    Module* mod = new Module(LORA_CS, LORA_DIO0, LORA_RST, -1);
-    SX1278* radio78 = new SX1278(mod);
-    state = radio78->begin(gw_lora_freq, gw_lora_bw, gw_lora_sf, gw_lora_cr, gw_lora_sync,
-                           LORA_POWER, LORA_PREAMBLE);
-    if (state == RADIOLIB_ERR_NONE) {
-      radio = radio78;
-    }
+  Serial.println("Initializing Gateway Radio: SX1262...");
+  Module* mod = new Module(LORA_CS, LORA_DIO1, LORA_RST, LORA_BUSY);
+  SX1262* radio62 = new SX1262(mod);
+  int state = radio62->begin(gw_lora_freq, gw_lora_bw, gw_lora_sf, gw_lora_cr, gw_lora_sync,
+                             LORA_POWER, LORA_PREAMBLE);
+  if (state == RADIOLIB_ERR_NONE) {
+    radio62->setDio2AsRfSwitch(true);
+    radio62->setRegulatorDCDC();
+    Serial.println("Gateway SX1262 initialized successfully!");
+    radio = radio62;
   }
 
   if (state != RADIOLIB_ERR_NONE || radio == nullptr) {

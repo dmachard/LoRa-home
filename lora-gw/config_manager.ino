@@ -9,7 +9,6 @@ extern bool use_static_ip;
 extern IPAddress local_IP;
 extern IPAddress gateway;
 extern IPAddress subnet;
-extern uint8_t gw_lora_chip;
 extern float gw_lora_freq;
 extern uint8_t gw_lora_sync;
 extern uint8_t gw_lora_sf;
@@ -29,7 +28,6 @@ bool loadConfig() {
     local_IP = IPAddress(prefs.getUInt("local_ip", 0));
     gateway = IPAddress(prefs.getUInt("gateway_ip", 0));
     subnet = IPAddress(prefs.getUInt("subnet_mask", 0));
-    gw_lora_chip = prefs.getUChar("lora_chip", 2);
     gw_lora_freq = prefs.getFloat("lora_freq", LORA_FREQ);
     gw_lora_sync = prefs.getUChar("lora_sync", 0x12);
     gw_lora_sf = prefs.getUChar("lora_sf", LORA_SF);
@@ -77,9 +75,6 @@ void saveConfig(const JsonDocument &doc) {
     if (ip.fromString(doc["subnet_mask"].as<const char*>())) {
       prefs.putUInt("subnet_mask", (uint32_t)ip);
     }
-  }
-  if (doc.containsKey("lora_chip")) {
-    prefs.putUChar("lora_chip", doc["lora_chip"].as<uint8_t>());
   }
   if (doc.containsKey("lora_freq")) {
     prefs.putFloat("lora_freq", doc["lora_freq"].as<float>());

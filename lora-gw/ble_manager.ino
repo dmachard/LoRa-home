@@ -18,7 +18,6 @@ extern bool use_static_ip;
 extern IPAddress local_IP;
 extern IPAddress gateway;
 extern IPAddress subnet;
-extern uint8_t gw_lora_chip;
 extern float gw_lora_freq;
 extern uint8_t AES_KEY[16];
 extern bool oled_initialized;
@@ -65,7 +64,6 @@ void setupBLE(bool isConfigured) {
       extern uint8_t gw_lora_sf;
       extern float gw_lora_bw;
       extern uint8_t gw_lora_cr;
-      resp["lora_chip"] = gw_lora_chip;
       resp["lora_freq"] = gw_lora_freq;
       resp["lora_sync"] = String("0x") + (gw_lora_sync < 16 ? "0" : "") + String(gw_lora_sync, HEX);
       resp["lora_sf"] = gw_lora_sf;

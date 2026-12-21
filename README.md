@@ -26,7 +26,7 @@ The Gateway exports **Prometheus metrics** (`/metrics`) for Grafana visualizatio
 - **Long-Range LoRa Protocol**: Custom binary protocol (`shared_protocol.h`) optimized for low bandwidth, range, and battery efficiency.
 - **Web Gateway & Diagnostics**: Embedded Web UI on ESP32-C6 for real-time node monitoring, signal strength (RSSI/SNR), packet counters, and configuration.
 - **Prometheus Integration**: Exposes standard `/metrics` endpoint for Grafana visual dashboards, alerts, and time-series history.
-- **Browser BLE Provisioning**: Provision WiFi credentials, AES security keys, and Node/Gateway settings via Web Bluetooth directly in Chrome/Edge without needing custom apps.
+- **Browser BLE Provisioning**: Provision WiFi credentials, AES security keys.
 - **Plug & Play Sensor Auto-Discovery**: Client nodes dynamically detect connected I2C sensors at startup (AHT20, BMP280, TSL2561, SCD40/SCD41, INA226).
 - **Dynamic NVM Storage**: Persistent parameter management using ESP32 Preferences/NVM storage.
 - **Low Power Ready**: Deep sleep state support on sensor client nodes for battery-powered operations.
