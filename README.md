@@ -1,4 +1,8 @@
-# LoRa@Home
+# LoRa@Home - ESP32 LoRa Telemetry System
+
+<p align="center">
+  <img src="lora-gw/html/icon.svg" alt="LoRa@Home Gateway" width="120" height="120">
+</p>
 
 Local LoRa telemetry system: an **ESP32-C6 + SX1262** gateway and **ESP32-C3 + SX1262** battery-powered sensor nodes, communicating over a custom binary protocol (`shared_protocol.h`) encrypted with **AES-128-GCM**.
 
