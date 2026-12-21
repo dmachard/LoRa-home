@@ -251,7 +251,7 @@ void handleButtonInteraction() {
   static uint32_t press_start_time = 0;
   static bool was_pressed = false;
 
-  bool btn_state = digitalRead(BUTTON_PIN);
+  bool btn_state = digitalRead(BOOT_BUTTON_PIN);
   if (btn_state == LOW && !was_pressed) {
     press_start_time = millis();
     was_pressed = true;

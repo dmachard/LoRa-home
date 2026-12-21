@@ -1,5 +1,5 @@
 # Configuration
-FQBN = esp32:esp32:esp32c6:PartitionScheme=min_spiffs
+FQBN = esp32:esp32:esp32c6:PartitionScheme=min_spiffs,CDCOnBoot=cdc
 PORT = /dev/ttyACM0
 ARDUINO_CLI = arduino-cli
 PYTHON = python3

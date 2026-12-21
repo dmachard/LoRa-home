@@ -58,7 +58,7 @@ IPAddress subnet(0, 0, 0, 0);
 // GATEWAY LORA RADIO CONFIGURATION (SX1262)
 // ==========================================
 float gw_lora_freq = LORA_FREQ;
-uint8_t gw_lora_sync = 0x12;
+uint8_t gw_lora_sync = LORA_SYNC_WORD;
 uint8_t gw_lora_sf = LORA_SF;
 float gw_lora_bw = LORA_BW;
 uint8_t gw_lora_cr = LORA_CR;
@@ -178,7 +178,7 @@ void setup() {
   
   // Clear node list and set up the physical button pin
   memset(nodes, 0, sizeof(nodes));
-  pinMode(BUTTON_PIN, INPUT_PULLUP);
+  pinMode(BOOT_BUTTON_PIN, INPUT_PULLUP);
 
   // Initialize SSD1306 OLED screen via I2C
   initDisplay();

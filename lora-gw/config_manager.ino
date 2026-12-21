@@ -29,7 +29,7 @@ bool loadConfig() {
     gateway = IPAddress(prefs.getUInt("gateway_ip", 0));
     subnet = IPAddress(prefs.getUInt("subnet_mask", 0));
     gw_lora_freq = prefs.getFloat("lora_freq", LORA_FREQ);
-    gw_lora_sync = prefs.getUChar("lora_sync", 0x12);
+    gw_lora_sync = prefs.getUChar("lora_sync", LORA_SYNC_WORD);
     gw_lora_sf = prefs.getUChar("lora_sf", LORA_SF);
     gw_lora_bw = prefs.getFloat("lora_bw", LORA_BW);
     gw_lora_cr = prefs.getUChar("lora_cr", LORA_CR);
@@ -117,7 +117,7 @@ void saveConfig(const JsonDocument &doc) {
 bool checkConfigMode() {
   bool configured = loadConfig();
 
-  bool bootButtonPressed = (digitalRead(BUTTON_PIN) == LOW);
+  bool bootButtonPressed = (digitalRead(BOOT_BUTTON_PIN) == LOW);
 
   if (!configured || bootButtonPressed) {
     inConfigMode = true;
