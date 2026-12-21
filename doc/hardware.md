@@ -8,6 +8,8 @@ This document describes the physical pinouts and connections for both the **ESP3
 
 The Gateway uses an **ESP32-C6-WROOM-1-N8** module paired with an **E22-900M22S (SX1262, 868 MHz)** LoRa transceiver and an I2C OLED display.
 
+Files: [Schematic (PNG)](../hardware/LoraHome_Gateway_SCH-v2.png) | [Schematic (JSON)](../hardware/LoraHome_Gateway_SCH-v2.json) | [PCB (JSON)](../hardware/LoraHome_Gateway_PCB-v2.json) | [PCB 3D (PNG)](../hardware/LoraHome_Gateway_PCB_3D-v2.png) | [PCB 3D (OBJ)](../hardware/LoraHome_Gateway_PCB_OBJ-v2.zip)
+
 ### 1.1 SPI LoRa Transceiver Wiring (SX1262 / E22-900M22S)
 
 | Signal Name | ESP32-C6 Pin | E22-900M22S Pin | Config Macro | Description |
@@ -44,6 +46,8 @@ The Gateway uses an **ESP32-C6-WROOM-1-N8** module paired with an **E22-900M22S 
 ## 2. Node Hardware Setup (ESP32-C3)
 
 The Telemetry Client Node uses a custom **ESP32-C3** PCB and an **SX1262** LoRa module.
+
+Files: [Schematic (PNG)](../hardware/LoraHome_Sensor_SCH-v1.png) | [Schematic (JSON)](../hardware/LoraHome_Sensor_SCH-v1.json) | [PCB (JSON)](../hardware/LoraHome_Sensor_PCB_PCB_v11.json) | [PCB 3D (PNG)](../hardware/LoraHome_Sensor_PCB_3D_v11.png) | [PCB 3D (OBJ)](../hardware/LoraHome_Sensor_PCB_OBJ_v11.zip)
 
 ### 2.1 SPI LoRa Transceiver Wiring (SX1262)
 
