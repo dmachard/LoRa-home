@@ -47,5 +47,5 @@ sudo chmod 666 /dev/ttyACM0
 
 ## 3. Build, Flash & Firmware-Specific Libraries
 
-- **Gateway (`lora-gw`, ESP32-C6)** — [`lora-gw/README.md`](lora-gw/README.md): libraries, `make` build/flash (`PartitionScheme=min_spiffs` for 1.9 MB APP / OTA), BLE provisioning, Wi-Fi OTA.
-- **Client Node (`lora-node`, ESP32-C3)** — [`lora-node/README.md`](lora-node/README.md): libraries, wiring, `config.local.h`, `make` build/flash (`CDCOnBoot=cdc`), Deep Sleep flashing, SCD41 calibration.
+- **Gateway (`lora-gw`, ESP32-C6)**: [`lora-gw/README.md`](lora-gw/README.md) (libraries, `make` build/flash with `PartitionScheme=min_spiffs` for 1.9 MB APP / OTA, BLE provisioning, Wi-Fi OTA).
+- **Client Node (`lora-node`, ESP32-C3)**: [`lora-node/README.md`](lora-node/README.md) (libraries, wiring, `config.local.h`, `make` build/flash with `CDCOnBoot=cdc`, Deep Sleep flashing, SCD41 calibration).

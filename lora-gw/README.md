@@ -1,4 +1,4 @@
-# ESP32-C6 LoRa Gateway — CLI Usage Guide
+# ESP32-C6 LoRa Gateway (CLI Usage Guide)
 
 This document explains how to install `arduino-cli`, manage package cores/libraries, compile, and upload the firmware for the ESP32-C6 LoRa Gateway (`lora-gw`).
 

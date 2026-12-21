@@ -1,4 +1,4 @@
-# Configurable Client Node (ESP32-C3 & SX1262) — USB Configuration & Wiring Guide
+# Configurable Client Node (ESP32-C3 & SX1262): USB Configuration & Wiring Guide
 
 This directory contains the firmware for the **Configurable LoRa Client Node** based on an **ESP32-C3** microcontroller and an **SX1262** radio.
 
@@ -131,7 +131,7 @@ make calibrate PORT=/dev/ttyACM0
 make clean
 ```
 
-> ℹ️ **Reflashing with Deep Sleep enabled**: on cold boot (USB plug-in), the firmware keeps USB CDC open for **8 seconds** before entering Deep Sleep — run `make upload` during this window. If needed, tie **GPIO 9 to GND** at power-on to force Download mode.
+> ℹ️ **Reflashing with Deep Sleep enabled**: on cold boot (USB plug-in), the firmware keeps USB CDC open for **8 seconds** before entering Deep Sleep. Run `make upload` during this window. If needed, tie **GPIO 9 to GND** at power-on to force Download mode.
 
 ### 3.2 Manual CLI Commands (Reference)
 If executing manually, use the following commands:
